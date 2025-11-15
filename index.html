@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍦 아이스크림 문장 형식 게임</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            /* 배경화면: 아이스크림 가게 분위기 */
+            background-color: #f7e6e0;
+            background-image: linear-gradient(135deg, #f7e6e0 25%, #fff2f0 25%, #fff2f0 50%, #f7e6e0 50%, #f7e6e0 75%, #fff2f0 75%, #fff2f0 100%);
+            background-size: 40px 40px;
+            overflow: hidden; /* 아이스크림 영역을 위해 오버플로우 숨김 */
+        }
+
+        /* 상단 정보 영역 */
+        #status-bar {
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background-color: #ffe0e6;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            color: #d6336c;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        /* 게임 메인 영역 */
+        #game-container {
+            width: 90%;
+            max-width: 800px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        /* 문장 표시 영역 */
+        #question-display {
+            font-size: 1.5em;
+            margin-bottom: 30px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            font-style: italic;
+            background-color: #f0f8ff;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #a4c6e2;
+        }
+
+        /* 버튼 영역 */
+        #answer-buttons {
+            margin-bottom: 30px;
+        }
+
+        .answer-btn {
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #ff99ac;
+            color: white;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 3px #e07a93;
+            font-weight: bold;
+        }
+
+        .answer-btn:hover {
+            background-color: #e07a93;
+        }
+
+        .answer-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px #e07a93;
+        }
+
+        /* 피드백 메시지 */
+        #feedback-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: bolder;
+            color: #4CAF50; /* Good 기본 색상 */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            z-index: 10;
+            pointer-events: none; /* 클릭 방지 */
+        }
+        .correct-feedback { color: #4CAF50; }
+        .wrong-feedback { color: #FF4500; }
+
+        /* 아이스크림 그릇 영역 */
+        #icecream-bowl-area {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            height: 150px;
+            margin-top: 50px;
+        }
+
+        /* 그릇 스타일 */
+        #bowl {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 60px;
+            background-color: #f0f0f0;
+            border-radius: 0 0 50% 50% / 0 0 100% 100%;
+            border: 5px solid #a0522d;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+            z-index: 5;
+        }
+
+        /* 아이스크림, 시럽, 토핑 컨테이너 */
+        #icecream-stack {
+            position: absolute;
+            bottom: 50px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 6;
+            transition: transform 0.5s ease; /* 녹는 효과를 위한 transition */
+            transform-origin: bottom;
+        }
+
+        /* 아이스크림 녹는 효과 (크기 축소 및 위치 하강) */
+        .melted {
+            transform: scaleY(0.95) translateY(5px);
+            opacity: 0.9;
+        }
+
+        /* 아이스크림 스쿱 */
+        .scoop {
+            width: 60px;
+            height: 60px;
+            background-color: #ffb6c1; /* 기본 색상 */
+            border-radius: 50%;
+            margin-bottom: -15px; /* 약간 겹치게 */
+            position: relative;
+            box-shadow: inset 0 -5px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .scoop:nth-child(even) { background-color: #add8e6; }
+        .scoop:nth-child(odd) { background-color: #f08080; }
+
+        /* 시럽 */
+        .syrup {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .syrup-1 { background: linear-gradient(to top, #8b0000 0%, transparent 50%); } /* 체리 시럽 */
+        .syrup-2 { background: linear-gradient(to top, #ffd700 0%, transparent 50%); } /* 카라멜 시럽 */
+        .syrup-3 { background: linear-gradient(to top, #a020f0 0%, transparent 50%); } /* 포도 시럽 */
+
+        /* 토핑 */
+        .topping {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: #ff69b4; /* 기본 토핑 색상 */
+            border-radius: 50%;
+            z-index: 7;
+        }
+        .topping.sprinkle {
+            width: 4px;
+            height: 10px;
+            border-radius: 2px;
+            background-color: #ffa500;
+            transform: rotate(45deg);
+        }
+        .topping-container {
+             position: absolute;
+             width: 100%;
+             height: 100%;
+             top: 0;
+             left: 0;
+        }
+        
+        /* 게임 오버 화면 */
+        #game-over-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            color: white;
+            display: none; /* 시작 시 숨김 */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            text-align: center;
+        }
+
+        #final-score {
+            font-size: 4em;
+            margin-top: 20px;
+            color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="status-bar">
+        <span>⏰ 시간: <span id="time-left">3:00</span></span>
+        <span>🌟 점수: <span id="score">0</span></span>
+        <span>🚀 단계: <span id="current-stage">1단계 (저)</span></span>
+    </div>
+
+    <div id="game-container">
+        <h1>문장 형식 맞추기 게임</h1>
+        <div id="question-display">게임을 시작하세요!</div>
+        <div id="answer-buttons">
+            <button class="answer-btn" onclick="checkAnswer(1)">1형식 (S + V)</button>
+            <button class="answer-btn" onclick="checkAnswer(2)">2형식 (S + V + C)</button>
+            <button class="answer-btn" onclick="checkAnswer(3)">3형식 (S + V + O)</button>
+            <button class="answer-btn" onclick="checkAnswer(4)">4형식 (S + V + I.O + D.O)</button>
+            <button class="answer-btn" onclick="checkAnswer(5)">5형식 (S + V + O + O.C)</button>
+        </div>
+    </div>
+
+    <div id="feedback-message"></div>
+
+    <div id="icecream-bowl-area">
+        <div id="icecream-stack">
+            </div>
+        <div id="bowl"></div>
+    </div>
+
+    <div id="game-over-screen">
+        <h2>게임 종료!</h2>
+        <p>총 점수:</p>
+        <div id="final-score">0</div>
+        <p>새로고침(F5)을 눌러 다시 시작하세요.</p>
+    </div>
+
+    <script>
+        // --- 1. 데이터 및 초기 설정 ---
+        const GAME_DURATION = 180; // 총 3분 (180초)
+        let timeLeft = GAME_DURATION;
+        let score = 0;
+        let stage = 1;
+        let currentQuestion = null;
+        let timerInterval = null;
+
+        const scoreElement = document.getElementById('score');
+        const timeLeftElement = document.getElementById('time-left');
+        const stageElement = document.getElementById('current-stage');
+        const questionDisplay = document.getElementById('question-display');
+        const icecreamStack = document.getElementById('icecream-stack');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const gameOverScreen = document.getElementById('game-over-screen');
+
+        // 문장 형식 문제 데이터 (난이도별 분류)
+        const questions = {
+            1: [ // 1단계 (저) - 1형식, 2형식 위주
+                { text: "The sun rises.", answer: 1 },
+                { text: "She is a doctor.", answer: 2 },
+                { text: "Birds sing.", answer: 1 },
+                { text: "He looks happy.", answer: 2 }
+            ],
+            2: [ // 2단계 (중) - 3형식, 4형식 위주
+                { text: "They play soccer.", answer: 3 },
+                { text: "I bought him a gift.", answer: 4 },
+                { text: "We ate lunch.", answer: 3 },
+                { text: "My mother made me a cake.", answer: 4 }
+            ],
+            3: [ // 3단계 (고) - 5형식 위주
+                { text: "She made me happy.", answer: 5 },
+                { text: "We elected him president.", answer: 5 },
+                { text: "I found the book easy.", answer: 5 },
+                { text: "They call me Mike.", answer: 5 }
+            ]
+        };
+
+        // 각 단계별 보상 및 점수
+        const rewards = {
+            1: { type: 'icecream', points: 2, feedback: "Good!" },
+            2: { type: 'syrup', points: 4, feedback: "Great!" },
+            3: { type: 'topping', points: 6, feedback: "Excellent!" }
+        };
+
+        const icecreamColors = ['#ffb6c1', '#add8e6', '#f08080', '#ffe4b5', '#98fb98'];
+        const syrupColors = ['#8b0000', '#ffd700', '#a020f0']; // 체리, 카라멜, 포도
+        const toppingDetails = [
+            { className: 'topping', style: { backgroundColor: '#ff69b4', top: '10px', left: '15px' } },
+            { className: 'topping', style: { backgroundColor: '#3cb371', top: '5px', right: '10px' } },
+            { className: 'topping sprinkle', style: { backgroundColor: '#ffa500', top: '20px', left: '40px' } },
+            { className: 'topping sprinkle', style: { backgroundColor: '#1e90ff', top: '15px', right: '30px' } },
+        ];
+
+
+        // --- 2. 게임 로직 함수 ---
+
+        // 타이머 시작
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+
+                // 단계 전환
+                if (timeLeft === 120) { // 3분 -> 2분 (1분 경과)
+                    stage = 2;
+                    stageElement.textContent = '2단계 (중)';
+                    showNewQuestion();
+                } else if (timeLeft === 60) { // 2분 -> 1분 (2분 경과)
+                    stage = 3;
+                    stageElement.textContent = '3단계 (고)';
+                    showNewQuestion();
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    gameOver();
+                }
+            }, 1000);
+        }
+
+        // 화면 업데이트 (점수, 시간)
+        function updateDisplay() {
+            scoreElement.textContent = score;
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timeLeftElement.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+
+        // 새로운 문제 표시
+        function showNewQuestion() {
+            const currentStageQuestions = questions[stage];
+            if (currentStageQuestions.length === 0) {
+                // 해당 단계 문제가 다 떨어졌을 경우 (실제 게임에서는 더 많은 문제를 준비해야 함)
+                questionDisplay.textContent = "문제가 모두 소진되었습니다! 잠시만 기다려주세요.";
+                currentQuestion = null;
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * currentStageQuestions.length);
+            currentQuestion = currentStageQuestions[randomIndex];
+            // 사용한 문제는 목록에서 제거 (선택 사항)
+            currentStageQuestions.splice(randomIndex, 1); 
+
+            questionDisplay.textContent = currentQuestion.text;
+        }
+
+        // 정답 확인
+        function checkAnswer(userAnswer) {
+            if (!currentQuestion) return; // 문제가 없으면 스킵
+
+            const isCorrect = userAnswer === currentQuestion.answer;
+
+            if (isCorrect) {
+                handleCorrectAnswer();
+            } else {
+                handleWrongAnswer();
+            }
+
+            // 다음 문제 로드
+            setTimeout(showNewQuestion, 1000);
+        }
+
+        // 정답 처리
+        function handleCorrectAnswer() {
+            const reward = rewards[stage];
+            score += reward.points;
+            showFeedback(reward.feedback, 'correct-feedback');
+            addItemToBowl(reward.type);
+            updateDisplay();
+        }
+
+        // 오답 처리
+        function handleWrongAnswer() {
+            score = Math.max(-10, score - 1); // 최소 점수 제한
+            showFeedback("Have second thoughts", 'wrong-feedback');
+            meltIcecream();
+            updateDisplay();
+        }
+
+        // 피드백 메시지 표시
+        function showFeedback(message, className) {
+            feedbackMessage.textContent = message;
+            feedbackMessage.className = ''; // 기존 클래스 제거
+            feedbackMessage.classList.add(className);
+            feedbackMessage.style.opacity = 1;
+            
+            setTimeout(() => {
+                feedbackMessage.style.opacity = 0;
+            }, 800);
+        }
+
+        // 아이스크림/시럽/토핑 추가
+        function addItemToBowl(type) {
+            const currentScoops = icecreamStack.querySelectorAll('.scoop');
+            
+            if (type === 'icecream') {
+                // 1단계: 아이스크림 스쿱 추가
+                const newScoop = document.createElement('div');
+                newScoop.classList.add('scoop');
+                // 색상 랜덤 지정
+                newScoop.style.backgroundColor = icecreamColors[Math.floor(Math.random() * icecreamColors.length)];
+                icecreamStack.prepend(newScoop);
+            } else if (type === 'syrup' && currentScoops.length > 0) {
+                // 2단계: 시럽 추가 (가장 위에 있는 스쿱에)
+                const topScoop = currentScoops[0];
+                const syrupIndex = Math.floor(Math.random() * syrupColors.length) + 1;
+                let syrupDiv = topScoop.querySelector(`.syrup-${syrupIndex}`);
+                if (!syrupDiv) {
+                    syrupDiv = document.createElement('div');
+                    syrupDiv.classList.add('syrup', `syrup-${syrupIndex}`);
+                    topScoop.appendChild(syrupDiv);
+                }
+            } else if (type === 'topping' && currentScoops.length > 0) {
+                // 3단계: 토핑 추가 (가장 위에 있는 스쿱에)
+                const topScoop = currentScoops[0];
+                let toppingContainer = topScoop.querySelector('.topping-container');
+                if (!toppingContainer) {
+                    toppingContainer = document.createElement('div');
+                    toppingContainer.classList.add('topping-container');
+                    topScoop.appendChild(toppingContainer);
+                }
+                
+                // 새로운 토핑 랜덤하게 추가
+                const detail = toppingDetails[Math.floor(Math.random() * toppingDetails.length)];
+                const newTopping = document.createElement('div');
+                newTopping.classList.add(...detail.className.split(' '));
+                Object.assign(newTopping.style, detail.style);
+                
+                // 위치 랜덤하게 조정
+                newTopping.style.top = `${Math.random() * 80 + 10}px`;
+                newTopping.style.left = `${Math.random() * 80 + 10}px`;
+                
+                toppingContainer.appendChild(newTopping);
+            }
+        }
+
+        // 아이스크림 녹는 효과
+        function meltIcecream() {
+            icecreamStack.classList.add('melted');
+            setTimeout(() => {
+                icecreamStack.classList.remove('melted');
+            }, 500);
+        }
+
+        // 게임 종료
+        function gameOver() {
+            document.getElementById('final-score').textContent = score;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // 게임 초기화 및 시작
+        function initGame() {
+            score = 0;
+            timeLeft = GAME_DURATION;
+            stage = 1;
+            icecreamStack.innerHTML = ''; // 그릇 비우기
+            gameOverScreen.style.display = 'none';
+
+            updateDisplay();
+            stageElement.textContent = '1단계 (저)';
+            showNewQuestion();
+            startTimer();
+        }
+
+        // --- 3. 게임 시작 ---
+        window.onload = initGame;
+    </script>
+</body>
+</html>
